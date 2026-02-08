@@ -3,7 +3,7 @@ maintainer=""
 pkgname=device-xiaomi-raphael
 pkgdesc="Xiaomi Mi 9T Pro / Redmi K20 Pro"
 pkgver=5
-pkgrel=0
+pkgrel=1
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -69,7 +69,7 @@ nonfree_firmware_openrc() {
 }
 
 sha512sums="
-4736acc872bcd5cc1aa9ea5f30780af0f630f34d95b7d8e5ec9d3115ba5fcaebc30fa5d17f38212b8d7887bcd9d3854922560997720fc9df4515cc7a8aa4fe87  deviceinfo
+6545df9fa63ebd7eaa18d2ed564af6ee951824cf6bd4cd2e0d2b1ab2f7310dc4583e5d327fce8fa445c14a4c749cb6eacd6831f19bdcba79fac8f5c76746bdfb  deviceinfo
 42d3a47ebc8109fc3bf1ac03ddae6254ca9bc7b0a64f58cfe652b30a40bdceddf09fd65a46fddeda0138d8b52dbccc2425da06f7705373f4a4ab0babaa35b150  kernel-cmdline.conf
 d81350bb2c594d1c922b4eaa5f7ddd94ff5c52d915b6b34e01be2fddc5d624dea77343fab9b168acf889b55daa80a5deace6b81366d579816d5cc73b543a6826  modules-initfs
 "
