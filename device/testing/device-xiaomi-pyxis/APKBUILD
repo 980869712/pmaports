@@ -3,7 +3,7 @@ maintainer="Alicja Michalska <ellyqw@mainlining.org>"
 pkgname=device-xiaomi-pyxis
 pkgdesc="Xiaomi Mi 9 Lite"
 pkgver=2
-pkgrel=0
+pkgrel=1
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -40,7 +40,7 @@ package() {
 }
 
 sha512sums="
-55bf981ed7d5e488ac1ae3e6464e85f6597a19867e46fadc394fb348b13603e60edff8b4ed6a1b9ac2375162761da2b4431773c4e60dfbf80cd9e0a8e3bf0b5d  deviceinfo
+105d74a700939fa4fbd56666f66b6c7a8ed4fda57760ad28e436c45ff295d16e23cbbda875bb6ec4cff02824d8748da04ec53f1bd47d52fb63a9c32d246eb4ef  deviceinfo
 a9879d2e6c109c7b9ba9263703e88bd6664a63c340d25fa16fda465df5a57b819d0e7182ea505d6d0c8d831dda658d65040f9b9b079dc1afe0127b9dd4abb7e0  kernel-cmdline.conf
 06dfc9f41ab196406300acddd411c95f8ba47f49be01a291b4a33767d56b88a16741306223ec767930b71ab08aab82a29f0dacbde2bb45c32de1728b6cb35b14  modules-initfs
 "
