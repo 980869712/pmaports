@@ -129,6 +129,17 @@ package() {
 			;;
 		*) ;;
 	esac
+
+	# HACK
+	case "$CARCH" in
+		arm*|aarch64)
+			mv "$pkgdir"/boot/vmlinuz "$pkgdir"/boot/vmlinuz.efi
+			install "$pkgdir"/boot/Image.gz \
+				"$pkgdir"/boot/vmlinuz
+			;;
+		*) ;;
+	esac
+
 }
 
 sha512sums="
