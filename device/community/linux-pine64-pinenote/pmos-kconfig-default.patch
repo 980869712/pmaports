@@ -2,7 +2,7 @@ diff --git a/arch/arm64/configs/pinenote_defconfig.orig b/arch/arm64/configs/pin
 index f27b482..7dbcc93 100644
 --- a/arch/arm64/configs/pinenote_defconfig.orig
 +++ b/arch/arm64/configs/pinenote_defconfig
-@@ -1,5 +1,44 @@
+@@ -1,5 +1,49 @@
 +# pmos kconfig settings
 +CONFIG_UEVENT_HELPER=y
 +CONFIG_NULL_TTY=m
@@ -42,6 +42,11 @@ index f27b482..7dbcc93 100644
 +CONFIG_ZRAM=y
 +CONFIG_ZSMALLOC=y
 +CONFIG_ZRAM_BACKEND_ZSTD=y
++CONFIG_ZRAM_BACKEND_DEFLATE=y
++CONFIG_ZRAM_BACKEND_LZ4=y
++CONFIG_ZRAM_BACKEND_LZ4HC=y
++CONFIG_ZRAM_BACKEND_842=y
++CONFIG_ZRAM_BACKEND_LZO=y
 +CONFIG_SQUASHFS=m
 +CONFIG_SQUASHFS_XATTR=y
 +CONFIG_SQUASHFS_XZ=y
