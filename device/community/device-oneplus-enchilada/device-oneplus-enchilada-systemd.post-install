@@ -1,0 +1,26 @@
+#!/bin/sh
+# Post-install script for device-oneplus-enchilada-systemd
+#
+# Fix alsa-state.service and alsa-restore.service issue
+# See: https://gitlab.postmarketos.org/postmarketOS/pmaports/-/issues/3747
+
+# Remove ALSA state file if it exists
+if [ -f /var/lib/alsa/asound.state ]; then
+    echo "Removing /var/lib/alsa/asound.state"
+    rm -f /var/lib/alsa/asound.state
+fi
+
+# Remove daemon trigger file (this file disables alsa-restore and enables alsa-state)
+if [ -f /etc/alsa/state-daemon.conf ]; then
+    echo "Removing /etc/alsa/state-daemon.conf"
+    rm -f /etc/alsa/state-daemon.conf
+fi
+
+# Mask services
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl mask alsa-state.service 2>/dev/null || true
+    systemctl mask alsa-restore.service 2>/dev/null || true
+    echo "ALSA state services disabled"
+fi
+
+exit 0
