@@ -101,6 +101,11 @@ parse_cmdline_item() {
 			# shellcheck disable=SC2034
 			log_info=y
 			;;
+		usrhash)
+			# used by init_2nd.sh which sources this script.
+		    # shellcheck disable=SC2034
+			usrhash="$value"
+			;;
 		[![:alpha:]_]* | [[:alpha:]_]*[![:alnum:]_]*)
 			# invalid shell variable, ignore it
 			;;
@@ -262,6 +267,10 @@ info() {
 	echo "$@"
 }
 
+is_immutable_boot() {
+	[ -n "$usrhash" ]
+}
+
 mount_proc_sys_dev() {
 	# mdev
 	mount -t proc -o nodev,noexec,nosuid proc /proc || echo "Couldn't mount /proc"
@@ -365,8 +374,11 @@ mount_subpartitions() {
 	attempt_start=$(get_uptime_seconds)
 	wait_seconds=10
 	echo "Trying to mount subpartitions for $wait_seconds seconds..."
+	# For immutable boot, root partition may not exist yet (first boot), but boot
+	# partition with ESP will. Break early if we find either to avoid timeout.
 	find_root_partition
-	while [ -z "$PMOS_ROOT" ]; do
+	find_boot_partition
+	while [ -z "$PMOS_ROOT" ] && [ -z "$PMOS_BOOT" ]; do
 		partitions="$android_parts $(grep -v "loop\|ram" < /proc/diskstats |\
 			sed 's/\(\s\+[0-9]\+\)\+\s\+//;s/ .*//;s/^/\/dev\//')"
 		for partition in $partitions; do
@@ -386,8 +398,8 @@ mount_subpartitions() {
 			# /dev/mmcblk0p62p1 *  4,4,1   979,210,2   2048  499711   97664  243M 83 Linux
 			local part_count
 			part_count="$(fdisk -l "$partition" 2>/dev/null | grep -cE '^ +[0-9]|^'"$partition")"
-			# It's probably the right "disk" if it has 2 partitions on it.
-			if [ "$part_count" -eq 2 ]; then
+			# It's probably the right "disk" if it has at least 2 partitions on it.
+			if [ "$part_count" -ge 2 ]; then
 				echo "Mount subpartitions of $partition"
 				SUBPARTITION_DEV="$partition"
 				# shellcheck disable=SC2086
@@ -401,7 +413,8 @@ mount_subpartitions() {
 				# Some devices have mmc partitions that appear to have
 				# subpartitions, but aren't our subpartition.
 				find_root_partition
-				if [ -n "$PMOS_ROOT" ]; then
+				find_boot_partition
+				if [ -n "$PMOS_ROOT" ] || [ -n "$PMOS_BOOT" ]; then
 					break
 				fi
 				[ -n "$SUBPARTITION_LOOP" ] && losetup -vd "$SUBPARTITION_LOOP"
@@ -434,7 +447,7 @@ pretty_dm_path() {
 
 # Prints the path to the partition if found, or nothing.
 find_partition() {
-	# $1: UUID of partition if known
+	# $1: UUID of partition or filesystem on the partition, if known
 	# $2: path to partition
 	# $3: label of partition
 	# $4: additional blkid token to check (e.g TYPE=crypto_LUKS)
@@ -446,12 +459,14 @@ find_partition() {
 	local partition
 
 	if [ -n "$uuid" ]; then
-		partition="$(blkid --uuid "$uuid")"
+		# Check for the partition by UUID (GPT) or PARTUUID (filesystem)
+		partition="$(blkid --uuid "$uuid" || blkid -t PARTUUID="$uuid" -o device)"
 		if [ -z "$partition" ]; then
 			# Don't fall back to anything if the given UUID wasn't
 			# found, it might show up later but if not we should
 			# error out.
 			return
+
 		fi
 	fi
 
@@ -492,7 +507,11 @@ find_root_partition() {
 	# mount_subpartitions() must get executed before calling
 	# find_root_partition(), so partitions from b) also get found.
 	if [ -z "$PMOS_ROOT" ]; then
-		PMOS_ROOT="$(find_partition "$root_uuid" "$root_path" "pmOS_root" "TYPE=crypto_LUKS")"
+		if is_immutable_boot; then
+			PMOS_ROOT="$(find_root_on_boot_device)"
+		else
+			PMOS_ROOT="$(find_partition "$root_uuid" "$root_path" "pmOS_root" "TYPE=crypto_LUKS")"
+		fi
 	fi
 
 	# Set the result, since using a subshell prevents us from caching
@@ -511,6 +530,9 @@ find_boot_partition() {
 			PMOS_BOOT="/sysroot/boot"
 			mount --bind /sysroot/boot /boot
 		else
+			if is_immutable_boot; then
+				get_esp_partition_uuid_from_efi boot_uuid
+			fi
 			PMOS_BOOT="$(find_partition "$boot_uuid" "$boot_path" "pmOS_boot")"
 		fi
 	fi
@@ -701,56 +723,86 @@ has_unallocated_space() {
 		head -n1 | grep -qi "free space"
 }
 
-mount_root_partition() {
+# Mount root partition to /sysroot with error handling
+# Uses: rootfsopts
+# Sets: partition and type variables via output parameters
+# $1: variable name to store partition path
+# $2: variable name to store filesystem type
+# Returns: 0 on success, 1 if unsupported filesystem, 2 if mount fails, 3 if no /etc/os-release
+try_mount_root_partition() {
 	# Don't mount root if it is already mounted
 	if mountpoint -q /sysroot; then
 		return
 	fi
 
-	local partition
+	local partition_var="$1"
+	local type_var="$2"
+	local partition_path fs_type
 
-	find_root_partition partition
+	find_root_partition partition_path
 
-	echo "Mount root partition ($partition) to /sysroot (read-write) with options ${rootfsopts#,}"
-	type="$(get_partition_type "$partition")"
-	info "Detected $type filesystem"
+	echo "Mount root partition ($partition_path) to /sysroot (read-write) with options ${rootfsopts#,}"
+	fs_type="$(get_partition_type "$partition_path")"
+	info "Detected $fs_type filesystem"
 
-	case "$type" in
-		btrfs|ext4|f2fs|xfs)
-			;;
-		*)
-			echo "ERROR: Detected unsupported '$type' filesystem ($partition)."
-			show_splash "ERROR: unsupported '$type' filesystem ($partition)\\nhttps://postmarketos.org/troubleshooting"
-			fail_halt_boot
-			;;
+	case "$fs_type" in
+		btrfs|ext4|f2fs|xfs) ;;
+		*) return 1 ;;
 	esac
 
-	if ! modprobe "$type"; then
-		info "Unable to load module '$type' - assuming it's built-in"
+	if ! modprobe "$fs_type"; then
+		info "Unable to load module '$fs_type' - assuming it's built-in"
 	fi
 
 	# btrfs may be using multiple backing block devices, scan for the rest of them
-	if [ "$type" = "btrfs" ]; then
+	if [ "$fs_type" = "btrfs" ]; then
 		btrfs device scan
 	fi
 
-	if ! mount -t "$type" -o rw"$rootfsopts" "$partition" /sysroot; then
-		echo "ERROR: unable to mount root partition!"
-		show_splash "ERROR: unable to mount root partition\\nhttps://postmarketos.org/troubleshooting"
-		fail_halt_boot
+	if ! mount -t "$fs_type" -o rw"$rootfsopts" "$partition_path" /sysroot; then
+		return 2
 	fi
 
 	if [ -e /sysroot/.stowaways/pmos/etc/os-release ]; then
 		umount /sysroot
 
 		mkdir /stowaway
-		mount -t "$type" -o rw"$rootfsopts" "$partition" /stowaway
+		mount -t "$fs_type" -o rw"$rootfsopts" "$partition_path" /stowaway
 		mount --bind /stowaway/.stowaways/pmos/ /sysroot
 	fi
 
-	if ! [ -e /sysroot/etc/os-release ]; then
-		show_splash "ERROR: root partition does not contain a root filesystem\\nhttps://postmarketos.org/troubleshooting"
-		fail_halt_boot
+	# This also explicitly checks if os-release is a symlink, since -e can fail if
+	# it exists but is a broken symlink (e.g. the usr partition isn't mounted yet)
+	if ! [ -e /sysroot/etc/os-release ] && ! [ -L /sysroot/etc/os-release ]; then
+		return 3
+	fi
+
+	if [ -n "$partition_var" ]; then eval "$partition_var=\"$partition_path\""; fi
+	if [ -n "$type_var" ]; then eval "$type_var=\"$fs_type\""; fi
+}
+
+# Mount root partition to /sysroot (wrapper with error handling)
+# Uses: (none)
+# Sets: (none)
+# Returns: calls fail_halt_boot on error, 0 on success
+mount_root_partition() {
+	local partition type
+	if ! try_mount_root_partition partition type; then
+		local ret=$?
+		case $ret in
+		1)
+			echo "ERROR: Detected unsupported '$type' filesystem ($partition)."
+			show_splash "ERROR: unsupported '$type' filesystem ($partition)\\nhttps://postmarketos.org/troubleshooting"
+			fail_halt_boot ;;
+		2)
+			echo "ERROR: unable to mount root partition!"
+			show_splash "ERROR: unable to mount root partition\\nhttps://postmarketos.org/troubleshooting"
+			fail_halt_boot ;;
+		3)
+			echo "ERROR: root partition does not contain a root filesystem"
+			show_splash "ERROR: root partition does not contain a root filesystem\\nhttps://postmarketos.org/troubleshooting"
+			fail_halt_boot
+		esac
 	fi
 }
 
