@@ -15,6 +15,7 @@ deviceinfo_chassis="handset"
 deviceinfo_external_storage="true"
 deviceinfo_screen_width="1080"
 deviceinfo_screen_height="2400"
+deviceinfo_drm="true"
 
 # Bootloader related
 deviceinfo_flash_method="heimdall-bootimg"
