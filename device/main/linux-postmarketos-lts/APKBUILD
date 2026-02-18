@@ -1,8 +1,8 @@
 # Co-Maintainer: Achill Gilgenast <achill@achill.org>
 maintainer="Aelin <aelin@postmarketos.org>"
 pkgname=linux-postmarketos-lts
-pkgver=6.18.12
-pkgrel=0
+pkgver=6.18.13
+pkgrel=1
 _kver=${pkgver%.*}
 pkgdesc="LTS Kernel"
 # armhf: pmbootstrap cannot dynamically choose a defconfig, so it ends up using multi_v7_defconfig which isn't correct
@@ -112,9 +112,9 @@ package() {
 }
 
 sha512sums="
-b71074dfff3fb28d781b1cabc5aed4207de286a7e6f1b896e4aa40ecc794a38243496f8325bbacc39431fed71e283bec030157777b701da099ee772af5e100cf  patch-6.18.12.patch.xz
+cc33f4a83116c0ac91b2c3288eaa6224096f11860aca1ad7ac2ffa5f464bcc5d8dab0df0b3dc4e87c0d5adb905928fad3f96e42084b008836f1c3790d3fde639  patch-6.18.13.patch.xz
 88599ffdec96d150c1feb9b261ba93bb0301a9d0e1ad6bef7aeab1f5372cbfc57d8b43c7e902bd8f76921d1dbd8189663c142ea869e51d0e2b483b150ee00fe0  linux-6.18.tar.xz
-8e5f213a69e19e38cd162214dc26dc75521f41aa2efe9a174f1a7519077c35ed3c1578c7fa6c1f02df60283cb70bd4227ed2f88a657284f0d7c205442a5e244a  config-lts.aarch64
+d28517894f3f313df9eb8ae2f77dfb8c18d10b8275d2c99f0cb0d650deb365eab5ce5855232ce2921a8cb092e4505578976dff18d219ab60375fdc43f1077bee  config-lts.aarch64
 8b800d973813e02d29acf09f7fa86e1225bf45c9cd94b209f6bbd7f4e80ffb32822303e443f9dcc3687acfd99b51342333eafe1602612c5f2469ee873aeda3cc  config-lts.armv7
 653ff1eacf4db1b2f527e451222cff289137915eac2830cbe9375522f553820759cf8635ddac1ed17f34e5a6beeb4209b781db68d127c2298dc0c1188af28a0c  config-lts.loongarch64
 b6fe8d1e4e42554d14338d058a99e43f12a9cb92890bb8c0a7b22cb1345b55b2c99d28ea134f57a1aabe25f188eae0ed6f3457d68c71700ce2dfe0cacd47a854  config-lts.ppc64le
