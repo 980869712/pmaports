@@ -10,17 +10,6 @@ if [ -f /var/lib/alsa/asound.state ]; then
     rm -f /var/lib/alsa/asound.state
 fi
 
-# Remove daemon trigger file (this file disables alsa-restore and enables alsa-state)
-if [ -f /etc/alsa/state-daemon.conf ]; then
-    echo "Removing /etc/alsa/state-daemon.conf"
-    rm -f /etc/alsa/state-daemon.conf
-fi
-
-# Mask services
-if command -v systemctl >/dev/null 2>&1; then
-    systemctl mask alsa-state.service 2>/dev/null || true
-    systemctl mask alsa-restore.service 2>/dev/null || true
-    echo "ALSA state services disabled"
-fi
-
-exit 0
+systemctl mask alsa-state.service 2>/dev/null
+systemctl mask alsa-restore.service 2>/dev/null
+echo "ALSA state services disabled"
