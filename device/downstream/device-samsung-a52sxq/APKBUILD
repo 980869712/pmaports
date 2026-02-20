@@ -1,0 +1,34 @@
+# Reference: <https://postmarketos.org/devicepkg>
+pkgname=device-samsung-a52sxq
+pkgdesc="Samsung Galaxy A52s 5G"
+pkgver=1
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	android-tools
+	linux-samsung-a52sxq
+	postmarketos-base
+	postmarketos-base-downstream
+"
+makedepends="devicepkg-dev"
+source="
+	a52sxq.dtb
+	deviceinfo
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	install -Dm644 "$srcdir/a52sxq.dtb" "$pkgdir/usr/share/dtb/a52sxq.dtb"
+	devicepkg_package $startdir $pkgname
+}
+
+sha512sums="
+6b5db5d209d1a6b2a8885812aa513920148a88108682e238cdc14f1cb4648ff878229d618b67a78966d5dbcd936b43a1b4329b8e256f04bc55a5d89df17a2751  a52sxq.dtb
+73ee4abb5152d7f7925d705afc8834a31aef500ff92c337d7655721a83d5c0d1ce4783677d3dc5ff1dc3cc8ade29c257d06a4c8b48fd075adca9966ab7f46766  deviceinfo
+"
