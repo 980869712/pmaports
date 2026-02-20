@@ -30,7 +30,8 @@ source="
 	modules-initfs
 	q6voiced.conf
 	81-libssc-oneplus-enchilada.rules
-	device-oneplus-enchilada-systemd.post-install
+	alsa-restore-override.conf
+	alsa-state-override.conf
 "
 install="
 	$pkgname-openrc.post-install
@@ -73,7 +74,11 @@ pmtest() {
 }
 
 systemd() {
-	mkdir -p "$subpkgdir"
+	install -Dm644 "$srcdir"/alsa-restore-override.conf \
+		"$subpkgdir"/usr/lib/systemd/system/alsa-restore.service.d/override.conf
+	install -Dm644 "$srcdir"/alsa-state-override.conf \
+		"$subpkgdir"/usr/lib/systemd/system/alsa-state.service.d/override.conf
+
 	default_systemd
 }
 
@@ -84,5 +89,6 @@ c8d3026e9f803ea823e35f83dab66fa8545e99af9655576476c194567113084d78200feab46f8498
 ea8709aa214cffaefb1d486c0c47044537446faebff16efb3b015623f043f730b7121e401c676e43aa8868bd6c630fc8a2d7dbf5fb082490e9b5493e0405b66d  modules-initfs
 fe9871c325a38c0cadc9631870801ec15ab9f5b786ee854325b93eb3d23e7d8b1ac4f1075572ffcd225d8ec514dec09b986972ddff12a89260c0218af6de7887  q6voiced.conf
 2c16ba75e0077b2b1eaefa4c73b287475505a1aeb291ec29316d41cc094277320f9d2aaabfd91eb1dc0f488ab2d61a94faef16e7afe0f1e226779113761b9a37  81-libssc-oneplus-enchilada.rules
-70c53316808ae60bb90b290f547e2665eeb8713a6caaaf21dd51b9f635f55d8d320d93dea857936636e41428fdf7ce350ebefb5d844789e7d409bd61e3e7ce39  device-oneplus-enchilada-systemd.post-install
+0b3fb8dc90cadd9fee9c2ff06800f4a28165f87acb48fbedf177b3b14d4566613fbfedf7510f2dbd09ed41223b5f0df099a3fb05da874847b4e83f55f7a4c9b2  alsa-restore-override.conf
+0b3fb8dc90cadd9fee9c2ff06800f4a28165f87acb48fbedf177b3b14d4566613fbfedf7510f2dbd09ed41223b5f0df099a3fb05da874847b4e83f55f7a4c9b2  alsa-state-override.conf
 "

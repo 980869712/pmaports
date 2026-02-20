@@ -1,15 +1,6 @@
 #!/bin/sh
-# Post-install script for device-oneplus-enchilada-systemd
-#
-# Fix alsa-state.service and alsa-restore.service issue
-# See: https://gitlab.postmarketos.org/postmarketOS/pmaports/-/issues/3747
-
 # Remove ALSA state file if it exists
 if [ -f /var/lib/alsa/asound.state ]; then
     echo "Removing /var/lib/alsa/asound.state"
     rm -f /var/lib/alsa/asound.state
 fi
-
-systemctl mask alsa-state.service 2>/dev/null
-systemctl mask alsa-restore.service 2>/dev/null
-echo "ALSA state services disabled"
